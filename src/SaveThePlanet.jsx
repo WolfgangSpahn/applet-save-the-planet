@@ -12,11 +12,19 @@ import Info from "./Info";
 
 const years_with_images = [1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
 
+// Preload all background images to eliminate loading pauses
+const preloadImages = () => {
+  years_with_images.forEach(year => {
+    const img = new Image();
+    img.src = `/src/assets/landscape_${year}.png`;
+  });
+};
+
 // load key_indicators.yaml
 
 
 
-const Template = () => {
+export const SaveThePlanet = () => {
   // Signal to hold loaded YAML data
   const [indicators, setIndicators] = createSignal(null);
 
@@ -34,6 +42,8 @@ const Template = () => {
   const [selected, setSelected] = createSignal(null);
   const [year, setYear] = createSignal(1980);
   const [backgroundPath, setBackgroundPath] = createSignal(null);
+  const [previousBackgroundPath, setPreviousBackgroundPath] = createSignal(null);
+  const [isTransitioning, setIsTransitioning] = createSignal(false);
   // (merged into single onMount above)
   const [earths, setEarths] = createSignal(1.8);
   const [showEarthModal, setShowEarthModal] = createSignal(false);
@@ -41,6 +51,8 @@ const Template = () => {
 
   onMount(() => {
     loadIndicators();
+    // Preload all background images to prevent loading pauses
+    preloadImages();
     const interval = setInterval(() => {
       setYear(y => (y < 2025 ? y + 5 : y));
     }, 2000);
@@ -89,17 +101,43 @@ const Template = () => {
   const backgroundImage = createMemo(() => {
     // If year in years_with_images, use that year and update backgroundPath, else use the old backgroundPath
     if (years_with_images.includes(year())) {
-      setBackgroundPath(`/src/assets/landscape_${year()}.png`);
+      const newPath = `/src/assets/landscape_${year()}.png`;
+      if (newPath !== backgroundPath()) {
+        setPreviousBackgroundPath(backgroundPath());
+        setBackgroundPath(newPath);
+        setIsTransitioning(true);
+        // Reset transition after a short delay
+        setTimeout(() => setIsTransitioning(false), 500);
+      }
     }
     return backgroundPath();
   });
 
+  const previousBackgroundImage = createMemo(() => {
+    return previousBackgroundPath();
+  });
+
   return (
     <div
-      class="w-screen h-screen relative bg-cover bg-center"
-      style={{ 'background-image': `url('${backgroundImage()}')` }}
+      class="w-screen h-screen relative bg-white"
       onClick={handleBackgroundClick}
     >
+      {/* Previous background image (underneath) */}
+      {previousBackgroundImage() && (
+        <div
+          class="absolute inset-0 bg-cover bg-center"
+          style={{ 'background-image': `url('${previousBackgroundImage()}')` }}
+        />
+      )}
+      
+      {/* Current background image (on top) */}
+      <div
+        class="absolute inset-0 bg-cover bg-center transition-opacity duration-500"
+        style={{ 'background-image': `url('${backgroundImage()}')` }}
+      />
+      
+      {/* Content layer - positioned above backgrounds */}
+      <div class="relative z-10 w-full h-full">
       {/* Year display */}
       <style>{`
         .year-stroke {
@@ -251,8 +289,9 @@ const Template = () => {
           <Selector onClose={() => setSelected(null)} betrag={'1000 Mrd$'}/>
         </div>
       )}
+      </div> {/* Close content layer */}
     </div>
   );
 }
 
-export default Template;
+export default SaveThePlanet;

@@ -1,3 +1,5 @@
+.PHONY: help install build dev manuals
+
 help:        ## Show this help.
 	@grep -F "##" $(MAKEFILE_LIST) | grep -v "grep" | sed -e "s/\\$$//" -e "s/##//"
 
@@ -6,7 +8,6 @@ install:     ## Install library dependencies.
 
 build:       ## Build the library.
 	npm run build
-
 
 dev:         ## Start the development server.
 	npm run dev
