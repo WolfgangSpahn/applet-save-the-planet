@@ -1,0 +1,57 @@
+investments:
+  - description: Wasser-, Solar- und Windenergie ersetzen fossile Energieträger durch
+      saubere, unerschöpfliche Quellen - ein entscheidender Schritt hin zu einer klimafreundlichen
+      Energiezukunft.
+    title: Investiere in regenerative Energie
+  - description: Durch Recycling von Metallen wie Aluminium oder Kupfer wird der energieintensive
+      Abbau neuer Rohstoffe vermieden - das spart Ressourcen und senkt Emissionen.
+    title: Investiere in Metall Kreislaufwirtschaft
+  - description: Nachhaltige Anbaumethoden schützen Böden, verringern den Einsatz von
+      Chemikalien und erhalten die Artenvielfalt - für gesunde Ernährung und gesunde
+      Ökosysteme.
+    title: Investiere in nachhaltige Landwirtschaft
+  - description: Das Pflanzen und Pflegen neuer Wälder bindet langfristig CO₂, stärkt
+      lokale Ökosysteme und bietet Lebensraum für zahlreiche Tier- und Pflanzenarten.
+    title: Investiere in Aufforstung
+  - description: Durch den Ausbau von Fahrradwegen, ÖPNV und E-Mobilität verringert
+      sich der CO₂-Ausstoß im Verkehrssektor - saubere Luft und lebenswertere Städte
+      sind das Resultat.
+    title: Investiere in nachhaltige Mobilität
+  - description: Moderne Technologien und Dämmmaßnahmen reduzieren den Energiebedarf
+      in Gebäuden und Industrie - das senkt Kosten und Emissionen dauerhaft.
+    title: Investiere in Energieeffizienz
+  - description: Durch intelligente Systeme zur Wassernutzung, -speicherung und -aufbereitung
+      wird der Wasserverbrauch gesenkt und die Versorgung auch in Trockenzeiten gesichert.
+    title: Investiere in Wassermanagement
+  - description: Effiziente Mülltrennung, Wiederverwertung und Kreislaufwirtschaftssysteme
+      reduzieren Umweltbelastungen und schonen natürliche Ressourcen.
+    title: Investiere in Abfallmanagement
+  - description: Bildungsinitiativen schaffen Verständnis für ökologische Zusammenhänge
+      und motivieren Menschen zu umweltbewusstem Handeln - langfristig und generationsübergreifend.
+    title: Investiere in Bildung und Bewusstseinsbildung
+  - description: Grüne Städte mit durchdachter Infrastruktur, kurzen Wegen und naturnahen
+      Erholungsräumen verbessern die Lebensqualität und reduzieren den ökologischen
+      Fußabdruck urbaner Räume.
+    title: Investiere in nachhaltige Stadtentwicklung
+  - description: Betonrecycling reduziert den Abbau von Kies und Sand, spart Energie
+      bei der Baustoffherstellung und vermeidet Abfall - ein wichtiger Beitrag zur Kreislaufwirtschaft
+      im Bauwesen.
+    title: Investiere in Betonrecycling
+  - description: Nachhaltiges Bauen setzt auf umweltfreundliche Materialien, energieeffiziente
+      Planung und langlebige Konstruktionen - so entstehen Gebäude, die Klima und Ressourcen
+      schonen.
+    title: Investiere in nachhaltige Bauwirtschaft
+actions:
+  - description: Maßnahmen wie faire Bildung, soziale Sicherheit und Mitgestaltungsmöglichkeiten
+      stärken das Vertrauen der Bevölkerung und fördern eine breite Akzeptanz von Nachhaltigkeitstransformationen.
+    title: Investiere in gesellschaftliche Resilienz und Teilhabe
+  - description: Aufklärungskampagnen, Trainings und partizipative Formate erhöhen das
+      Verständnis für Veränderungen - und stärken die Motivation, sich aktiv für nachhaltige
+      Lösungen einzusetzen.
+    title: Schule die Bevölkerung zur Förderung der Änderungsbereitschaft
+  - description: Grundbedarfe wie die ersten Liter Heizöl oder Kilowattstunden Strom
+      bleiben bezahlbar, darüber hinaus steigt der Preis deutlich an - so wird Überverbrauch
+      unattraktiv und soziale Gerechtigkeit gewahrt.
+    title: Führe Mengenmalus statt Mengenrabatt ein
+
+
