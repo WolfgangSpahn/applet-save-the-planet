@@ -1,5 +1,5 @@
 {
-  "name": "network-simulation",
+  "name": "applet-save-the-planet",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
@@ -17,6 +17,10 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.2",
+    "edu-world-model": "file:/home/wspahn/Projects/Specify/edu-world-model",
+    "js-yaml": "^4.1.0",
+    "lodash": "^4.17.21",
+    "chart.js": "^4.5.0",
     "solid-js": "^1.9.3",
     "tailwindcss": "^4.1.2",
     "yaml": "^2.8.1"

@@ -1,16 +1,18 @@
 
 import { createSignal, onCleanup, onMount, createEffect } from "solid-js";
-import { parse } from 'yaml';
+import { fixTrendRate, projections, setTrend, calculate } from 'edu-world-model';
 import Tooltip from "./Tooltip";
 import TooltipSVG from "./TooltipSVG";
 import Card from "./Card";
 import Selector from "./Selector";
 import { actions, investments } from "./data";
 import EarthsModal from "./EarthsModal";
+import WorkingChartModal from "./WorkingChartModal";
 import { createMemo } from "solid-js";
 import Info from "./Info";
 
-const years_with_images = [1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
+
+const years_with_images = [1980, 1995, 2010, 2025];
 
 // Preload all background images to eliminate loading pauses
 const preloadImages = () => {
@@ -22,19 +24,131 @@ const preloadImages = () => {
 
 // load key_indicators.yaml
 
-
-
 export const SaveThePlanet = () => {
-  // Signal to hold loaded YAML data
+  // Signal to hold loaded simulation data
+  const [worldData, setWorldData] = createSignal(null);
   const [indicators, setIndicators] = createSignal(null);
+  const [indicatorKey, setIndicatorKey] = createSignal('co2_emissions'); // default indicator to show in chart
+  
 
-  // Function to load and parse YAML
-  async function loadIndicators() {
-    const response = await fetch('/src/key_indicators.yaml');
-    const text = await response.text();
-    setIndicators(parse(text));
+  // Function to load and initialize the world model
+  async function loadWorldModel() {
+    try {
+      console.log('Loading world model data...');
+      
+      // get projections from edu-world-model
+      const data = projections
+      console.log('World model data loaded:', data);
+
+      // Fix trends and rates for base data
+      fixTrendRate(data, [[1980, 1995], [1995, 2010], [2010, 2025]]);
+      
+      // Calculate initial projections
+      calculate(data);
+      
+      // Store the full data
+      setWorldData(data);
+      
+      // Convert to indicators format for compatibility with existing code
+      const indicatorsData = convertToIndicatorsFormat(data);
+      console.log('Converted indicators data:', indicatorsData);
+      setIndicators(indicatorsData);
+      // check if indicators() returns null or undefined
+      if (!indicatorsData) {
+        console.error('Indicators data is null or undefined after conversion');
+      } else {
+        console.log('Indicators successfully loaded. Available indicators:', Object.keys(indicatorsData));
+        // Check if CO2 data is there
+        if (indicatorsData.co2_emissions) {
+          console.log('CO2 emissions data:', indicatorsData.co2_emissions);
+        } else {
+          console.error('CO2 emissions data not found in indicators');
+        }
+      }
+      
+      console.log('Indicators converted:', indicatorsData);
+    } catch (error) {
+      console.error('Error loading world model:', error);
+    }
   }
 
+  // Convert edu-world-model data to the format expected by existing code
+  // the output format is { indicator_key: { category, unit, values: { year: value, ... }, rates: { year: rate, ... } }, ... }
+  function convertToIndicatorsFormat(worldData) {
+    const indicators = {};
+    
+    // Define the specific years we want to show in 15-year steps
+    const allowedYears = ['1980', '1995', '2010', '2025', '2040', '2055', '2070'];
+    
+    worldData.projections?.forEach(projection => {
+      const { indicator_key, name, category, source, strategy, paths } = projection;
+      
+      if (paths?.data) {
+        // Extract both values and rates from each year's data object, filtering to allowed years only
+        const values = {};
+        const rates = {};
+        Object.entries(paths.data).forEach(([year, dataObj]) => {
+          if (allowedYears.includes(year)) {
+            values[year] = dataObj.value || 0;
+            rates[year] = dataObj.rate || 0;
+          }
+        });
+
+        indicators[indicator_key] = {
+          name: name || indicator_key.replace(/_/g, ' ').toUpperCase(),
+          category: category || indicator_key.replace(/_/g, ' ').toUpperCase(),
+          source: source || 'Unknown',
+          strategy: strategy || 'None',
+          unit: paths.unit || '',
+          values: values,
+          rates: rates
+        };
+      }
+    });
+
+    console.log('Converted indicators with filtered years:', indicators);
+    // Log the years for the first indicator to verify only allowed years are included
+    const firstIndicator = Object.values(indicators)[0];
+    if (firstIndicator) {
+      console.log('Filtered years available:', Object.keys(firstIndicator.values).sort());
+      console.log('Sample rates for filtered years:', firstIndicator.rates);
+    }
+    return indicators;
+  }
+
+
+  // Function to apply a policy change and recalculate
+  function applyPolicy(indicatorKey, startYear, trendChange) {
+    const data = worldData();
+    if (!data) {
+      console.warn('No world data available for policy application');
+      return;
+    }
+
+    try {
+      console.log(`Applying policy: ${indicatorKey}, start: ${startYear}, trend: ${trendChange}`);
+      
+      // Apply the trend change
+      setTrend(data, indicatorKey, startYear, trendChange);
+      
+      // Recalculate the projections
+      calculate(data);
+      
+      // Update the indicators for the UI
+      const updatedIndicators = convertToIndicatorsFormat(data);
+      setIndicators(updatedIndicators);
+      
+      console.log('Policy applied and data updated');
+    } catch (error) {
+      console.error('Error applying policy:', error);
+    }
+  }
+
+  // Function to reset to baseline (reload original data)
+  async function resetToBaseline() {
+    console.log('Resetting to baseline...');
+    await loadWorldModel();
+  }
 
   const [showType, setShowType] = createSignal(null); // 'investments' | 'actions' | null
   const [actionIdx, setActionIdx] = createSignal(0);
@@ -47,14 +161,16 @@ export const SaveThePlanet = () => {
   // (merged into single onMount above)
   const [earths, setEarths] = createSignal(1.8);
   const [showEarthModal, setShowEarthModal] = createSignal(false);
+  const [showChart, setShowChart] = createSignal(false);
 
 
   onMount(() => {
-    loadIndicators();
+
+    loadWorldModel();
     // Preload all background images to prevent loading pauses
     preloadImages();
     const interval = setInterval(() => {
-      setYear(y => (y < 2025 ? y + 5 : y));
+      setYear(y => (y < 2025 ? y + 15 : y));
     }, 2000);
     setBackgroundPath(`/src/assets/landscape_${year()}.png`);
     onCleanup(() => clearInterval(interval));
@@ -65,7 +181,7 @@ export const SaveThePlanet = () => {
     if (year() >= 2025) {
       // wait 10 seconds and then show modal
       setTimeout(() => {
-        setShowEarthModal(true);
+        setShowChart(true);
       }, 10000);
     }
   });
@@ -160,10 +276,10 @@ export const SaveThePlanet = () => {
       {(() => {
         const y = year();
         const data = indicators();
-        let waste = data && data.waste_dump && data.waste_dump.values && data.waste_dump.values[y] !== undefined
-          ? data.waste_dump.values[y]
+        let waste = data && data.mining_waste_dump && data.mining_waste_dump.values && data.mining_waste_dump.values[y] !== undefined
+          ? data.mining_waste_dump.values[y]
           : null;
-        let wasteUnit = data && data.waste_dump && data.waste_dump.unit ? data.waste_dump.unit : "Gt/a";
+        let wasteUnit = data && data.mining_waste_dump && data.mining_waste_dump.unit ? data.mining_waste_dump.unit : "Gt/a";
         return waste !== null ? (
           <div
             class="fixed z-50 bg-white/20 px-6 py-3 rounded-xl text-3xl font-bold text-gray-500/90 shadow flex items-center"
@@ -184,10 +300,10 @@ export const SaveThePlanet = () => {
       {(() => {
         const y = year();
         const data = indicators();
-        let co2 = data && data.co2_emission && data.co2_emission.values && data.co2_emission.values[y] !== undefined
-          ? data.co2_emission.values[y]
+        let co2 = data && data.co2_emissions && data.co2_emissions.values && data.co2_emissions.values[y] !== undefined
+          ? data.co2_emissions.values[y]
           : null;
-        let co2unit = data && data.co2_emission && data.co2_emission.unit ? data.co2_emission.unit : "Gt/a";
+        let co2unit = data && data.co2_emissions && data.co2_emissions.unit ? data.co2_emissions.unit : "Gt/a";
         return co2 !== null ? (
           <div
             class="fixed z-50 bg-white/20 px-6 py-3 rounded-xl text-3xl font-bold text-gray-500/90"
@@ -196,7 +312,7 @@ export const SaveThePlanet = () => {
             <span>CO₂: {co2.toFixed(1)} {co2unit}</span>
             <span class="flex items-center gap-1">
               {(() => {
-                const n = co2 / 10;
+                const n = co2 / 1000;
                 const full = Math.floor(n);
                 const frac = n - full;
                 return [
@@ -239,8 +355,12 @@ export const SaveThePlanet = () => {
         >
           Investition
         </button>
-
-  
+        <button
+          class="px-10 py-6 rounded-xl border-2 border-white text-white text-3xl font-extrabold bg-white/10 hover:bg-white/20 backdrop-blur transition shadow cursor-pointer tracking-wide"
+          onClick={() => setShowChart(true)}
+        >
+          Diagramm
+        </button>
       </div>
 
   <div class="absolute top-[10vh] left-72 z-20 flex flex-col gap-6 max-w-[600px]">
@@ -288,6 +408,23 @@ export const SaveThePlanet = () => {
         >
           <Selector onClose={() => setSelected(null)} betrag={'1000 Mrd$'}/>
         </div>
+      )}
+
+      {showChart() && !indicators() && (
+        <div class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50">
+          <div class="bg-gray-800/40 backdrop-blur rounded-xl p-6 border-2 border-white shadow">
+            <div class="text-white text-xl font-bold">Loading chart data...</div>
+          </div>
+        </div>
+      )}
+
+      {showChart() && indicators() && (
+        <WorkingChartModal
+          indicators={indicators}
+          indicatorKey={indicatorKey}
+          setIndicatorKey={setIndicatorKey}
+          onClose={() => setShowChart(false)}
+        />
       )}
       </div> {/* Close content layer */}
     </div>
