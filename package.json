@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.2",
-    "edu-world-model": "file:/home/wspahn/Projects/Specify/edu-world-model",
+    "edu-world-model": "file:../../Specify/edu-world-model",
     "js-yaml": "^4.1.0",
     "lodash": "^4.17.21",
     "chart.js": "^4.5.0",

@@ -1,6 +1,6 @@
 
 import { createSignal, onCleanup, onMount, createEffect } from "solid-js";
-import { fixTrendRate, projections, setTrend, calculate } from 'edu-world-model';
+import { fixTrendRate, projections, interventions, setTrend, calculate, interventionToTrends, getTrendsFromData, addTrends, applyTrend } from 'edu-world-model';
 import Tooltip from "./Tooltip";
 import TooltipSVG from "./TooltipSVG";
 import Card from "./Card";
@@ -27,6 +27,7 @@ const preloadImages = () => {
 export const SaveThePlanet = () => {
   // Signal to hold loaded simulation data
   const [worldData, setWorldData] = createSignal(null);
+  const [interventions_, setInterventions_] = createSignal(interventions);
   const [indicators, setIndicators] = createSignal(null);
   const [indicatorKey, setIndicatorKey] = createSignal('co2_emissions'); // default indicator to show in chart
   
@@ -84,13 +85,15 @@ export const SaveThePlanet = () => {
       const { indicator_key, name, category, source, strategy, paths } = projection;
       
       if (paths?.data) {
-        // Extract both values and rates from each year's data object, filtering to allowed years only
+        // Extract values, rates, and trends from each year's data object, filtering to allowed years only
         const values = {};
         const rates = {};
+        const trends = {};
         Object.entries(paths.data).forEach(([year, dataObj]) => {
           if (allowedYears.includes(year)) {
             values[year] = dataObj.value || 0;
             rates[year] = dataObj.rate || 0;
+            trends[year] = dataObj.trend || 0; // Add trend extraction
           }
         });
 
@@ -101,7 +104,8 @@ export const SaveThePlanet = () => {
           strategy: strategy || 'None',
           unit: paths.unit || '',
           values: values,
-          rates: rates
+          rates: rates,
+          trends: trends // Add trends to the indicator data
         };
       }
     });
@@ -112,6 +116,7 @@ export const SaveThePlanet = () => {
     if (firstIndicator) {
       console.log('Filtered years available:', Object.keys(firstIndicator.values).sort());
       console.log('Sample rates for filtered years:', firstIndicator.rates);
+      console.log('Sample trends for filtered years:', firstIndicator.trends);
     }
     return indicators;
   }
@@ -141,6 +146,68 @@ export const SaveThePlanet = () => {
       console.log('Policy applied and data updated');
     } catch (error) {
       console.error('Error applying policy:', error);
+    }
+  }
+
+  // Function to apply intervention from interventions data and recalculate
+  function applyIntervention(indicatorKey, strategyIndex) {
+    const data = worldData();
+    const interventionsData = interventions_();
+    
+    if (!data) {
+      console.warn('No world data available for intervention application');
+      return;
+    }
+    
+    if (!interventionsData) {
+      console.warn('No interventions data available');
+      return;
+    }
+
+    try {
+      console.log(`Applying intervention: ${indicatorKey}, strategy: ${strategyIndex}`);
+      
+      // Get the intervention for this indicator and strategy
+      const indicatorInterventions = interventionsData[indicatorKey];
+      
+      if (!indicatorInterventions || !Array.isArray(indicatorInterventions)) {
+        console.warn(`No interventions found for indicator: ${indicatorKey}`);
+        return;
+      }
+      
+      const intervention = indicatorInterventions[strategyIndex];
+      if (!intervention) {
+        console.warn(`No intervention found at index ${strategyIndex} for indicator: ${indicatorKey}`);
+        return;
+      }
+      
+      console.log('Selected intervention:', intervention);
+      
+      // Step 1: Get current trends from projections
+      const currentTrends = getTrendsFromData(data);
+      console.log('Current trends:', currentTrends);
+      
+      // Step 2: Convert intervention to trend updates
+      const trendUpdates = interventionToTrends(intervention);
+      console.log('Trend updates from intervention:', trendUpdates);
+      
+      // Step 3: Add intervention trends to current trends
+      const newTrends = addTrends(currentTrends, trendUpdates);
+      console.log('New combined trends:', newTrends);
+      
+      // Step 4: Apply the new trends to projections
+      applyTrend(data, newTrends);
+      
+      // Step 5: Recalculate the projections
+      calculate(data);
+      
+      // Update the indicators for the UI
+      const updatedIndicators = convertToIndicatorsFormat(data);
+      setIndicators(updatedIndicators);
+      
+      console.log('Intervention applied successfully');
+    } catch (error) {
+      console.error('Error applying intervention:', error);
     }
   }
 
@@ -181,8 +248,8 @@ export const SaveThePlanet = () => {
     if (year() >= 2025) {
       // wait 10 seconds and then show modal
       setTimeout(() => {
-        setShowChart(true);
-      }, 10000);
+        setShowEarthModal(true);
+      }, 3000);
     }
   });
 
@@ -213,6 +280,11 @@ export const SaveThePlanet = () => {
 	const handleNextInvestment = () => {
 		setInvestmentIdx(idx => (idx + 1) % investments.length);
 	};
+
+  const handleOnClose = () => {
+    setShowEarthModal(false);
+    setShowChart(true);
+  };
 
   const backgroundImage = createMemo(() => {
     // If year in years_with_images, use that year and update backgroundPath, else use the old backgroundPath
@@ -333,7 +405,7 @@ export const SaveThePlanet = () => {
       })()}
 
       {showEarthModal() && (
-        <EarthsModal earths={earths()} year={year()} onClose={() => setShowEarthModal(false)} />
+        <EarthsModal earths={earths()} year={year()} onClose={handleOnClose} />
       )}
       <div class="absolute top-[25vh] left-8 flex flex-col gap-4 z-10">
         <Info year={year} indicators={indicators} earths={earths} />
@@ -420,10 +492,13 @@ export const SaveThePlanet = () => {
 
       {showChart() && indicators() && (
         <WorkingChartModal
+          interventions={interventions_}
           indicators={indicators}
+          worldData={worldData}
           indicatorKey={indicatorKey}
           setIndicatorKey={setIndicatorKey}
           onClose={() => setShowChart(false)}
+          onApplyIntervention={applyIntervention}
         />
       )}
       </div> {/* Close content layer */}

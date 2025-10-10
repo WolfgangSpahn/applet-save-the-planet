@@ -9,13 +9,17 @@ const Info = (props) => {
           ? data.erden.values[y]
           : props.earths();
 
+        let humanity = data && data.humanity_index && data.humanity_index.values && data.humanity_index.values[y] !== undefined
+          ? data.humanity_index.values[y]
+          : 0.6;
+
         // Map Erden -> color (1.0 => green, 1.5 => yellow, 2.0+ => orange)
-  const minE = 1.0;
-  const maxE = 2.0;
-  const tRaw = (erden - minE) / (maxE - minE);
-  const t = Math.max(0, Math.min(1, tRaw));
-  const hue = 60 - 50 * t; // 60 (yellow) -> ~10 (red/orange)
-  const erdenColor = `hsl(${hue}, 95%, 55%)`;
+        const minE = 1.0;
+        const maxE = 2.0;
+        const tRaw = (erden - minE) / (maxE - minE);
+        const t = Math.max(0, Math.min(1, tRaw));
+        const hue = 60 - 50 * t; // 60 (yellow) -> ~10 (red/orange)
+        const erdenColor = `hsl(${hue}, 95%, 55%)`;
 
         return (
           <>
@@ -39,6 +43,23 @@ const Info = (props) => {
                 </div>
               )}
             </div>
+
+            {/* row for Humanity index*/}
+            {data && (
+              <>
+                <span class="text-4xl font-bold year-stroke" style={`color: ${erdenColor};`}>
+                  {humanity.toFixed(1)} Wohlstand
+                </span>
+                <div class="relative w-20 h-20 overflow-hidden">
+                  <img
+                    src="/src/assets/Wohlstand.png"
+                    alt="Wohlstand"
+                    class="w-20 h-20 absolute left-0 top-0"
+                    style={`clip-path: inset(0 ${(1 - humanity) * 100}% 0 0); object-fit: contain;`}
+                  />
+                </div>
+              </>
+            )}
 
             {/* CH4 row with partial cow */}
             {data && data.ch4_emission && data.ch4_emission.values && data.ch4_emission.values[y] !== undefined && (
